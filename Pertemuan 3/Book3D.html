@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buku Live Interaktif Audit Siklus Penjualan — PT Utama Jaya Distribusi (PT UJD)</title>
+  <style>
+    :root {
+      --bg-desk: #0f172a;
+      --paper-page: #f8fafc;
+      --paper-cover: #1e293b;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --accent-blue: #0284c7;
+      --accent-green: #16a34a;
+      --accent-red: #dc2626;
+      --accent-amber: #d97706;
+      --border-color: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background-color: var(--bg-desk); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+
+    header { width: 100%; max-width: 1100px; display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #1e293b; color: white; border-radius: 12px; margin-bottom: 20px; border: 1px solid #334155; }
+    header h1 { font-size: 1.15rem; color: #38bdf8; display: flex; align-items: center; gap: 10px; }
+    .header-btns { display: flex; gap: 10px; }
+    button.btn-tool { background: #334155; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
+    button.btn-tool:hover { background: #475569; }
+
+    .book-stage { perspective: 1500px; width: 100%; max-width: 1100px; display: flex; justify-content: center; }
+    .book-spread { width: 100%; min-height: 600px; background: var(--paper-page); border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); display: grid; grid-template-columns: 1fr 1fr; border: 4px solid var(--paper-cover); overflow: hidden; position: relative; }
+    @media (max-width: 850px) { .book-spread { grid-template-columns: 1fr; } }
+
+    .page { padding: 30px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; max-height: 620px; }
+    .page-left { border-right: 2px dashed #e2e8f0; background: #f1f5f9; }
+    .page-right { background: #ffffff; }
+
+    .chapter-badge { display: inline-block; padding: 4px 12px; background: #e0f2fe; color: #0369a1; font-weight: bold; border-radius: 20px; font-size: 0.8rem; width: fit-content; }
+    h2.chapter-title { font-size: 1.3rem; color: #0f172a; border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; }
+    p.paragraph { font-size: 0.9rem; line-height: 1.55; color: #334155; text-align: justify; }
+
+    .sticky-note { background: #fef3c7; border-left: 4px solid var(--accent-amber); padding: 12px; border-radius: 6px; font-size: 0.85rem; color: #78350f; margin: 8px 0; }
+
+    .pull-tab { background: #e2e8f0; border: 1px dashed #94a3b8; border-radius: 8px; padding: 12px; margin-top: 10px; cursor: pointer; transition: background 0.2s; }
+    .pull-tab:hover { background: #cbd5e1; }
+    .pull-tab-header { font-weight: bold; font-size: 0.85rem; color: #0284c7; display: flex; justify-content: space-between; }
+    .pull-tab-content { display: none; margin-top: 8px; font-size: 0.85rem; color: #1e293b; border-top: 1px solid #cbd5e1; padding-top: 8px; line-height: 1.45; }
+
+    .popup-lab { background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+    .lab-title { font-size: 0.95rem; font-weight: bold; color: var(--accent-blue); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .control-group { display: flex; flex-direction: column; gap: 6px; }
+    .control-group label { font-size: 0.8rem; font-weight: 600; color: #475569; }
+    input[type="range"] { width: 100%; accent-color: var(--accent-blue); }
+
+    .lab-readout { background: #0f172a; color: #38bdf8; font-family: monospace; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; display: flex; justify-content: space-between; }
+
+    .nav-footer { width: 100%; max-width: 1100px; display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+    .btn-nav { background: var(--accent-blue); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+    .btn-nav:hover { background: #0369a1; }
+    .btn-nav:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .quiz-option { display: block; background: #f1f5f9; padding: 10px; border-radius: 6px; margin-bottom: 6px; cursor: pointer; border: 1px solid #cbd5e1; font-size: 0.85rem; }
+    .quiz-option:hover { background: #e2e8f0; }
+    .quiz-option.correct { background: #dcfce7; border-color: var(--accent-green); }
+    .quiz-option.wrong { background: #fee2e2; border-color: var(--accent-red); }
+
+    body.teacher-mode .book-spread { transform: scale(1.05); transition: transform 0.3s; }
+    body.teacher-mode .page-right { display: none; }
+    body.teacher-mode .book-spread { grid-template-columns: 1fr; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1><span>📖</span> BUKU LIVE INTERAKTIF AUDIT — PT UTAMA JAYA DISTRIBUSI (PT UJD) 2024</h1>
+    <div class="header-btns">
+      <button class="btn-tool" onclick="toggleAudio()" id="btnAudio">🔊 Suara: ON</button>
+      <button class="btn-tool" onclick="toggleTeacherMode()">👨‍🏫 Mode Dosen</button>
+    </div>
+  </header>
+
+  <div class="book-stage">
+    <div class="book-spread" id="bookSpread">
+      <div class="page page-left" id="leftPage"></div>
+      <div class="page page-right" id="rightPage"></div>
+    </div>
+  </div>
+
+  <div class="nav-footer">
+    <button class="btn-nav" id="btnPrev" onclick="prevChapter()" disabled>◄ Bab Sebelumnya</button>
+    <span id="chapterIndicator" style="color: white; font-weight: bold; font-size: 0.9rem;">Bab 1 dari 5</span>
+    <button class="btn-nav" id="btnNext" onclick="nextChapter()">Bab Selanjutnya ►</button>
+  </div>
+
+  <script>
+    let currentChapter = 0;
+    let audioMuted = false;
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(freq, duration) {
+      if (audioMuted) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    const chapters = [
+      {
+        badge: "BAB 1: PERENCANAAN, MATERIALITAS (SA 320) & 8 FUNGSI BISNIS",
+        title: "Pondasi Audit Siklus Penjualan PT Utama Jaya Distribusi",
+        theoryHtml: `
+          <p class="paragraph">Dalam General Audit Tahun Buku 2024 atas <strong>PT Utama Jaya Distribusi (PT UJD)</strong>, KAP Widjaja & Rekan menetapkan <strong>Planning Materiality (PM) Rp 160.000.000</strong> (5% dari EBT Rp 3,2 Miliar) dan <strong>Performance Materiality (TE) Rp 112.000.000</strong> (KKP A.100).</p>
+          <div class="sticky-note">
+            <strong>Hasil Prosedur Analitis Awal:</strong> Lonjakan penjualan kredit sebesar <strong>28%</strong> pada Desember 2024 disertai kenaikan DSO dari 42 hari menjadi 61 hari menandakan <em>Significant Risk</em> pada asersi <em>Occurrence, Completeness,</em> dan <em>Cutoff</em>.
+          </div>
+          <p class="paragraph">Evaluasi pengendalian internal (KKP B.100) atas 8 fungsi bisnis siklus penjualan menemukan tiga defisiensi utama: bypass limit kredit oleh staf penjualan, penerbitan faktur tanpa Surat Jalan (BL), dan kasir merangkap akses Buku Pembantu Piutang.</p>
+          <div class="pull-tab" onclick="togglePullTab(this)">
+            <div class="pull-tab-header"><span>🔍 Tebak & Buka: Mengapa Vouching berbeda dengan Tracing?</span><span>▼</span></div>
+            <div class="pull-tab-content">
+              <strong>Vouching</strong> (Jurnal Penjualan → Bill of Lading) menguji Asersi <em>Occurrence</em> guna mendeteksi penjualan fiktif/overstatement (seperti INV/2024/12-103).<br>
+              <strong>Tracing</strong> (Bill of Lading → Jurnal Penjualan) menguji Asersi <em>Completeness</em> guna mendeteksi pengiriman belum difakturkan/understatement (seperti INV/2025/01-002).
+            </div>
+          </div>
+        `,
+        labHtml: `
+          <div class="popup-lab">
+            <div class="lab-title">⚙️ Lab Pop-Up 1: Simulator Alur Dokumen ERP PT UJD</div>
+            <p style="font-size:0.8rem; color:#64748b;">Geser slider untuk menginspeksi 4 titik kendali kunci pada siklus penjualan PT UJD:</p>
+            <div class="control-group">
+              <label>Tahap Pemrosesan Transaksi:</label>
+              <input type="range" min="1" max="4" value="1" id="stepSlider" oninput="updateLab1(this.value)">
+            </div>
+            <div class="lab-readout">
+              <span>Status Sistem:</span>
+              <span id="stepReadout" style="color:#38bdf8;">1. Customer Order & Sales Order</span>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:15px; text-align:center; font-size:0.85rem;" id="stepDesc">
+              Pesanan pelanggan diinput ke sistem ERP. Menunggu verifikasi limit kredit oleh Manajer Kredit.
+            </div>
+          </div>
+        `
+      },
+      {
+        badge: "BAB 2: SHAM SALES VS CUTOFF MISSTATEMENT (KKP B.200)",
+        title: "Detektif Penjualan Fiktif & Pisah Batas Akhir Tahun",
+        theoryHtml: `
+          <p class="paragraph">Pengujian substantif transaksi (STOT) menemukan anomali pada <strong>INV/2024/12-103</strong> (PT Borneo Grosir sebesar <strong>Rp 890.000.000</strong> + PPN 11% Rp 97.900.000) yang dicatat pada 28 Desember 2024 tanpa dokumen <em>Bill of Lading (BL)</em> dan barang belum dikirim.</p>
+          <div class="sticky-note" style="border-left-color: var(--accent-red); background:#fef2f2; color:#991b1b;">
+            <strong>Temuan Pisah Batas (Cutoff):</strong> Pada <strong>INV/2025/01-002</strong> (PT Jawa Makmur sebesar <strong>Rp 630.000.000</strong>), barang telah dikirim pada 30 Desember 2024 (BL/2024/12-105) dengan syarat <em>FOB Shipping Point</em>, namun baru dicatat pada 4 Januari 2025.
+          </div>
+          <p class="paragraph">Sesuai <strong>PSAK 72</strong>, pendapatan diakui saat pengendalian barang berpindah ke pelanggan. Dengan demikian, INV/2024/12-103 harus dibatalkan (AJE 1) dan INV/2025/01-002 harus diakui pada tahun 2024 (AJE 3).</p>
+          <div class="pull-tab" onclick="togglePullTab(this)">
+            <div class="pull-tab-header"><span>🔍 Tebak & Buka: Berapa Dampak AJE 1 terhadap Piutang Usaha?</span><span>▼</span></div>
+            <div class="pull-tab-content">
+              AJE 1 mendebet Penjualan <strong>Rp 890.000.000</strong> dan Utang PPN Keluaran (11%) <strong>Rp 97.900.000</strong>, serta mengkredit Piutang Usaha - PT Borneo Grosir sebesar <strong>Rp 987.900.000</strong>.
+            </div>
+          </div>
+        `,
+        labHtml: `
+          <div class="popup-lab">
+            <div class="lab-title">🚨 Lab Pop-Up 2: Pemindai Bukti Audit Faktur PT UJD</div>
+            <p style="font-size:0.8rem; color:#64748b;">Pilih sampel faktur Desember 2024 / Januari 2025 untuk memverifikasi keberadaan BL & syarat FOB:</p>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button class="btn-tool" onclick="scanInvoice('101')">INV/12-101 (Riau Retail)</button>
+              <button class="btn-tool" onclick="scanInvoice('103')">INV/12-103 (Borneo Grosir)</button>
+              <button class="btn-tool" onclick="scanInvoice('002')">INV/01-002 (Jawa Makmur)</button>
+            </div>
+            <div class="lab-readout">
+              <span>Status Verifikasi:</span>
+              <span id="scanResult" style="color:#34d399;">PILIH FAKTUR</span>
+            </div>
+            <div id="scanDetail" style="font-size:0.82rem; color:#334155; background:#f1f5f9; padding:12px; border-radius:6px; line-height:1.45;">
+              Klik salah satu tombol faktur di atas untuk melihat hasil pengujian vouching & tracing KKP B.200.
+            </div>
+          </div>
+        `
+      },
+      {
+        badge: "BAB 3: OTORISASI KREDIT, SAMPLING & ACCURACY HARGA",
+        title: "Audit Sampling (Bab 15) & Pengujian Akurasi Master Price List",
+        theoryHtml: `
+          <p class="paragraph">Dalam pengujian sampling atribut (Populasi <em>N = 5.000</em>, Sampel <em>n = 100</em>, <em>TER = 5%</em>, <em>ARO = 5%</em>, <em>EPER = 1%</em>), diperoleh <strong>Sample Exception Rate (SER) = 2,0%</strong> (2 pengecualian dari 100 sampel). Meskipun SER (2,0%) masih di bawah TER (5,0%), auditor mengevaluasi dampak kualitatif dan moneternya.</p>
+          <p class="paragraph">Pada transaksi <strong>INV/2024/12-104</strong> (PT Celebes Logistik senilai <strong>Rp 410.000.000</strong>), ditemukan kesalahan penetapan harga satuan (<em>overpricing</em>) melampaui Master Price List resmi sebesar <strong>Rp 30.000.000</strong> (melanggar Asersi <em>Accuracy</em>).</p>
+          <div class="sticky-note">
+            <strong>Defisiensi Pengendalian Kredit:</strong> Faktur <strong>INV/2024/12-102</strong> (PT Sumatra Mart Rp 550M) di-approve staf penjualan tanpa persetujuan Manajer Kredit, meningkatkan risiko kolektibilitas piutang.
+          </div>
+        `,
+        labHtml: `
+          <div class="popup-lab">
+            <div class="lab-title">📏 Lab Pop-Up 3: Caliper Akurasi Harga (INV/2024/12-104)</div>
+            <div class="control-group">
+              <label>Simulasi Nilai Tagihan Faktur INV/2024/12-104 (Rp):</label>
+              <input type="range" min="350000000" max="450000000" step="10000000" value="410000000" id="priceSlider" oninput="updateLab3(this.value)">
+            </div>
+            <div class="lab-readout">
+              <span>Nilai Sesuai Master Price List:</span>
+              <span style="color:#34d399;">Rp 380.000.000</span>
+            </div>
+            <div class="lab-readout">
+              <span>Selisih Asersi Accuracy:</span>
+              <span id="priceDiffReadout" style="color:#f87171;">+Rp 30.000.000 (Overbilled — AJE 2)</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        badge: "BAB 4: REKONSILIASI AJE & DAMPAK LAPORAN KEUANGAN",
+        title: "Schedule Proposed AJE (KKP B.210) & Saldo Audited",
+        theoryHtml: `
+          <p class="paragraph">Seluruh temuan pengujian substantif dirangkum pada <strong>KKP B.210 (Schedule Proposed AJE)</strong> dan berdampak signifikan terhadap Laporan Laba Rugi maupun Laporan Posisi Keuangan PT UJD per 31 Desember 2024.</p>
+          <div class="sticky-note" style="border-left-color: var(--accent-green); background:#f0fdf4; color:#166534;">
+            <strong>Ringkasan Koreksi Bersih & Saldo Audited:</strong><br>
+            • Penjualan Kredit: Rp 12.500.000.000 - Rp 290.000.000 = <strong>Rp 12.210.000.000</strong><br>
+            • Piutang Usaha: Rp 3.850.000.000 - Rp 387.900.000 = <strong>Rp 3.462.100.000</strong><br>
+            • Utang PPN Keluaran: Rp 275.000.000 - Rp 97.900.000 = <strong>Rp 177.100.000</strong>
+          </div>
+          <p class="paragraph">Karena total salah saji bersih Penjualan (Rp 290 juta) dan Piutang Usaha (Rp 387,9 juta) melampaui <em>Performance Materiality</em> (Rp 112 juta) dan <em>Planning Materiality</em> (Rp 160 juta), manajemen wajib membukukan AJE 1–3 untuk memperoleh <strong>Opini Wajar Tanpa Modifikasi</strong>.</p>
+        `,
+        labHtml: `
+          <div class="popup-lab">
+            <div class="lab-title">🧮 Lab Pop-Up 4: Simulator Dampak AJE 1-3 PT UJD</div>
+            <p style="font-size:0.8rem; color:#64748b;">Centang jurnal penyesuaian di bawah ini untuk menghitung saldo Penjualan & Piutang Audited:</p>
+            <div style="display:flex; flex-direction:column; gap:6px; font-size:0.8rem;">
+              <label><input type="checkbox" id="chkAje1" checked onchange="calcAje()"> AJE 1: Koreksi Penjualan Tanpa BL Borneo Grosir (-Rp 890M Penjualan / -Rp 987,9M Piutang)</label>
+              <label><input type="checkbox" id="chkAje2" checked onchange="calcAje()"> AJE 2: Koreksi Overpricing Celebes Logistik (-Rp 30M Penjualan / -Rp 30M Piutang)</label>
+              <label><input type="checkbox" id="chkAje3" checked onchange="calcAje()"> AJE 3: Unbilled Shipment FOB SP Jawa Makmur (+Rp 630M Penjualan / +Rp 630M Piutang)</label>
+            </div>
+            <div class="lab-readout">
+              <span>Penjualan Audited:</span>
+              <span id="finalSalesVal" style="color:#34d399;">Rp 12.210.000.000</span>
+            </div>
+            <div class="lab-readout">
+              <span>Piutang Usaha Audited:</span>
+              <span id="finalArVal" style="color:#38bdf8;">Rp 3.462.100.000</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        badge: "BAB 5: EVALUASI & FORMULASI OPINI AUDITOR",
+        title: "Kuis Skeptisisme Profesional & Keputusan Opini SA 700/705",
+        theoryHtml: `
+          <p class="paragraph">Anda telah menyelesaikan seluruh tahapan pemeriksaan siklus penjualan dan penagihan <strong>PT Utama Jaya Distribusi (PT UJD)</strong> Tahun Buku 2024. Uji pemahaman Anda atas standar audit dan temuan KKP melalui evaluasi interaktif di sebelah kiri.</p>
+          <div class="sticky-note">
+            <strong>Kesimpulan Opini Audit (MEMO-01):</strong><br>
+            1. Apabila manajemen menyetujui dan membukukan AJE 1 s.d. AJE 3 secara penuh → <strong>Opini Wajar Tanpa Modifikasi (Unmodified Opinion)</strong>.<br>
+            2. Apabila manajemen menolak membukukan AJE 1 (material namun tidak pervasif) → <strong>Opini Wajar Dengan Pengecualian (Qualified Opinion)</strong> sesuai SA 705.
+          </div>
+        `,
+        labHtml: `
+          <div class="popup-lab">
+            <div class="lab-title">🏆 Challenge Pop-Up: Evaluasi Praktik Audit PT UJD</div>
+            <div id="quizContainer">
+              <p style="font-size:0.85rem; font-weight:bold; margin-bottom:8px;">Pertanyaan: Barang untuk PT Jawa Makmur (INV/2025/01-002, Rp 630M) dikirim 30 Des 2024 dengan syarat FOB Shipping Point, tetapi baru dicatat 4 Jan 2025. Bagaimana koreksi AJE 3 yang tepat?</p>
+              <div class="quiz-option" onclick="answerQuiz(this, false)">A. (Dr.) Penjualan Rp 630M / (Cr.) Piutang Usaha Rp 630M</div>
+              <div class="quiz-option" onclick="answerQuiz(this, true)">B. (Dr.) Piutang Usaha Rp 630M / (Cr.) Penjualan Rp 630M</div>
+              <div class="quiz-option" onclick="answerQuiz(this, false)">C. Tidak perlu jurnal penyesuaian karena faktur terbit tahun 2025</div>
+            </div>
+            <div class="lab-readout" style="margin-top:10px;">
+              <span>Skor Evaluasi Auditor:</span>
+              <span id="quizScore" style="color:#fbbf24;">0 / 100</span>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    function renderChapter() {
+      playSound(400, 0.05);
+      const ch = chapters[currentChapter];
+      document.getElementById('leftPage').innerHTML = `<span class="chapter-badge">${ch.badge}</span>${ch.labHtml}`;
+      document.getElementById('rightPage').innerHTML = `<h2 class="chapter-title">${ch.title}</h2>${ch.theoryHtml}`;
+      document.getElementById('chapterIndicator').innerText = `Bab ${currentChapter + 1} dari ${chapters.length}`;
+      document.getElementById('btnPrev').disabled = (currentChapter === 0);
+      document.getElementById('btnNext').disabled = (currentChapter === chapters.length - 1);
+    }
+
+    function nextChapter() { if (currentChapter < chapters.length - 1) { currentChapter++; renderChapter(); } }
+    function prevChapter() { if (currentChapter > 0) { currentChapter--; renderChapter(); } }
+    function togglePullTab(el) {
+      playSound(600, 0.03);
+      const content = el.querySelector('.pull-tab-content');
+      content.style.display = (content.style.display === 'block') ? 'none' : 'block';
+    }
+    function toggleAudio() {
+      audioMuted = !audioMuted;
+      document.getElementById('btnAudio').innerText = audioMuted ? "🔇 Suara: OFF" : "🔊 Suara: ON";
+    }
+    function toggleTeacherMode() { document.body.classList.toggle('teacher-mode'); }
+
+    function updateLab1(val) {
+      playSound(300 + val * 100, 0.03);
+      const readouts = [
+        "1. Customer Order & Sales Order",
+        "2. Otorisasi Limit Kredit (Risiko Tinggi)",
+        "3. Pengiriman Gudang & Bill of Lading",
+        "4. Penagihan & Posting Buku Besar"
+      ];
+      const descs = [
+        "Pesanan pelanggan diinput ke sistem ERP. Menunggu verifikasi limit kredit oleh Manajer Kredit.",
+        "TEMUAN TOC: Staf penjualan dapat melakukan bypass/override limit kredit tanpa persetujuan Manajer Kredit (contoh: PT Sumatra Mart).",
+        "Gudang menyiapkan barang dan menerbitkan Surat Jalan / Bill of Lading (BL) sebagai bukti perpindahan pengendalian.",
+        "TEMUAN TOC: Sistem ERP mengizinkan bagian billing menerbitkan faktur tanpa lampiran BL sah (contoh: INV/2024/12-103)."
+      ];
+      document.getElementById('stepReadout').innerText = readouts[val - 1];
+      document.getElementById('stepDesc').innerText = descs[val - 1];
+    }
+
+    function scanInvoice(code) {
+      playSound(800, 0.08);
+      const res = document.getElementById('scanResult');
+      const det = document.getElementById('scanDetail');
+      if (code === '101') {
+        res.innerText = "VALID (PASSED)";
+        res.style.color = "#34d399";
+        det.innerText = "INV/2024/12-101 (PT Riau Retail - Rp 320.000.000): Didukung BL/2024/12-101 tanggal 15/12/2024 dan otorisasi kredit sah. Tidak ada koreksi.";
+      } else if (code === '103') {
+        res.innerText = "ANOMALI OCCURRENCE (AJE 1)";
+        res.style.color = "#f87171";
+        det.innerText = "INV/2024/12-103 (PT Borneo Grosir - Rp 890.000.000): BL Missing / barang belum dikirim per 31 Des 2024. Melanggar Asersi Occurrence & PSAK 72. Usul AJE 1 membalik penjualan Rp 890M & PPN Rp 97,9M.";
+      } else if (code === '002') {
+        res.innerText = "ANOMALI CUTOFF (AJE 3)";
+        res.style.color = "#fbbf24";
+        det.innerText = "INV/2025/01-002 (PT Jawa Makmur - Rp 630.000.000): Barang dikirim 30 Des 2024 (BL/2024/12-105) dengan syarat FOB Shipping Point, baru dicatat 4 Jan 2025. Melanggar Asersi Completeness & Cutoff. Usul AJE 3 menambah Piutang & Penjualan 2024 sebesar Rp 630M.";
+      }
+    }
+
+    function updateLab3(val) {
+      playSound(500, 0.02);
+      const numVal = parseInt(val, 10);
+      const diff = numVal - 380000000;
+      const readout = document.getElementById('priceDiffReadout');
+      if (diff > 0) {
+        readout.innerText = `+Rp ${diff.toLocaleString('id-ID')} (Overbilled — Usul AJE 2)`;
+        readout.style.color = "#f87171";
+      } else if (diff === 0) {
+        readout.innerText = "Rp 0 (Sesuai Master Price List)";
+        readout.style.color = "#34d399";
+      } else {
+        readout.innerText = `-Rp ${Math.abs(diff).toLocaleString('id-ID')} (Underbilled)`;
+        readout.style.color = "#fbbf24";
+      }
+    }
+
+    function calcAje() {
+      playSound(550, 0.03);
+      let sales = 12500000000;
+      let ar = 3850000000;
+      if (document.getElementById('chkAje1').checked) { sales -= 890000000; ar -= 987900000; }
+      if (document.getElementById('chkAje2').checked) { sales -= 30000000; ar -= 30000000; }
+      if (document.getElementById('chkAje3').checked) { sales += 630000000; ar += 630000000; }
+      document.getElementById('finalSalesVal').innerText = `Rp ${sales.toLocaleString('id-ID')}`;
+      document.getElementById('finalArVal').innerText = `Rp ${ar.toLocaleString('id-ID')}`;
+    }
+
+    function answerQuiz(el, isCorrect) {
+      const opts = el.parentElement.querySelectorAll('.quiz-option');
+      opts.forEach(o => o.classList.remove('correct', 'wrong'));
+      if (isCorrect) {
+        playSound(900, 0.1);
+        el.classList.add('correct');
+        document.getElementById('quizScore').innerText = "100 / 100 (Tepat — Sesuai PSAK 72!)";
+      } else {
+        playSound(200, 0.15);
+        el.classList.add('wrong');
+        document.getElementById('quizScore').innerText = "0 / 100 (Coba Lagi!)";
+      }
+    }
+
+    window.onload = () => renderChapter();
+  </script>
+</body>
+</html>

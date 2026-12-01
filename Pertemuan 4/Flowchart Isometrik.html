@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>Arsitektur Audit Sampling: Pengujian Rinci Saldo (Bab 17) — PT Utama Jaya Distribusi (PT UJD)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/contrib/auto-render.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --rule: 1px solid var(--outline-variant);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --dur-micro: 120ms;
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-headline { font-family: var(--font-headline); }
+    .font-mono-label { font-family: var(--font-label); font-size: var(--label-size); letter-spacing: 0.08em; text-transform: uppercase; }
+    .display-title { font-family: var(--font-headline); font-size: var(--display-size); font-weight: 300; line-height: 1.15; }
+    .display-title strong { font-weight: 600; color: var(--primary); }
+    .carbon-layer { background: var(--surface-container); border-radius: var(--rounded); border: var(--rule); }
+    .carbon-layer-nested { background: var(--surface-container-high); border-radius: var(--rounded); border: var(--rule); }
+    .nav-tab {
+      padding: 0.75rem 1.25rem;
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      border-bottom: 2px solid transparent;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .nav-tab:hover { color: var(--on-surface); background-color: var(--surface-container); }
+    .nav-tab.is-active { color: var(--primary); border-bottom: 2px solid var(--primary); background-color: var(--background); font-weight: 600; }
+    .arch-node { cursor: pointer; transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out); }
+    .arch-node:hover { transform: translateY(-2px); box-shadow: var(--shadow-1); }
+    @keyframes dashflow { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+    .wire-animated { stroke-dasharray: 6 3; animation: dashflow 1.2s linear infinite; }
+    .wire-feedback { stroke-dasharray: 4 4; animation: dashflow 2s linear infinite reverse; }
+    .metric-value { font-family: var(--font-label); font-weight: 400; font-size: 1.35rem; line-height: 1.2; }
+    .formula-box { font-family: var(--font-label); background-color: var(--surface-container-high); border-left: 3px solid var(--primary); padding: 0.5rem 0.75rem; }
+    .btn-carbon { font-family: var(--font-body); font-size: 0.875rem; font-weight: 500; height: 2.5rem; padding: 0 1rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer; border: 1px solid transparent; border-radius: var(--rounded); }
+    .btn-carbon-primary { background-color: var(--primary); color: var(--on-primary); }
+    .btn-carbon-primary:hover { background-color: #0353e9; }
+    .btn-carbon-secondary { background-color: transparent; border-color: var(--outline); color: var(--on-surface); }
+    .btn-carbon-secondary:hover { background-color: var(--surface-container-high); }
+    .carbon-table th { font-family: var(--font-label); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; background-color: var(--surface-container-high); color: var(--on-surface-variant); padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid var(--outline-variant); }
+    .carbon-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--outline-variant); font-size: 0.875rem; }
+    .carbon-table tr:nth-child(even) td { background-color: #fafafa; }
+    .carbon-table tr:hover td { background-color: var(--primary-container); }
+  </style>
+</head>
+<body class="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+
+  <!-- ==================== HEADER MASTHEAD ==================== -->
+  <header class="border-b border-[var(--outline-variant)] pb-5 space-y-4">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+          <span class="inline-block w-2.5 h-2.5 bg-[var(--primary)]"></span>
+          <span class="font-mono-label text-[var(--on-surface-variant)]">PT UTAMA JAYA DISTRIBUSI (PT UJD) • KAP WIDJAJA &amp; REKAN • TB 2024</span>
+          <span class="text-xs px-2 py-0.5 bg-[var(--primary-container)] text-[var(--on-primary-container)] font-mono font-medium rounded-sm">PERTEMUAN 4 • BAB 17</span>
+        </div>
+        <h1 class="display-title tracking-tight">
+          Arsitektur <strong>Audit Sampling</strong>: Pengujian Rinci Saldo Piutang
+        </h1>
+        <p class="text-[var(--on-surface-variant)] text-sm md:text-base mt-1 max-w-4xl">
+          Kelanjutan dari KKP A.100–C.300 (Pertemuan 1–3). Visualisasi metodologi audit substantif atas saldo Piutang Usaha PT Utama Jaya Distribusi (Rp3.850.000.000 Unaudited / Rp3.462.100.000 Post-AJE 1–3) menggunakan 14 Langkah Nonstatistik, Monetary Unit Sampling (MUS), dan Classical Variables Sampling.
+        </p>
+      </div>
+
+      <!-- Quick KPI Chips (Tied to P1-P3) -->
+      <div class="flex items-center gap-2 flex-wrap self-start md:self-auto">
+        <div class="carbon-layer px-3 py-1.5 text-left border border-[var(--outline-variant)]">
+          <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">Populasi Piutang (BV)</div>
+          <div class="font-mono font-semibold text-xs text-[var(--on-surface)]">Rp 3.850.000.000</div>
+        </div>
+        <div class="carbon-layer px-3 py-1.5 text-left border border-[var(--outline-variant)]">
+          <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">Tolerable Misstatement</div>
+          <div class="font-mono font-semibold text-xs text-[var(--primary)]">Rp 112.000.000 (TE)</div>
+        </div>
+        <div class="carbon-layer px-3 py-1.5 text-left border border-[var(--outline-variant)]">
+          <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">Risiko &amp; Standar</div>
+          <div class="font-mono font-semibold text-xs text-[var(--error)]">ARIA 10% • SA 530</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex border-b border-[var(--outline-variant)] overflow-x-auto gap-1 pt-2" aria-label="Navigasi Arsitektur Audit Sampling">
+      <button onclick="switchTab('pipeline')" id="tab-btn-pipeline" class="nav-tab is-active" aria-selected="true" role="tab">1. Pipeline Arsitektur Utama</button>
+      <button onclick="switchTab('fourteen')" id="tab-btn-fourteen" class="nav-tab" aria-selected="false" role="tab">2. Alur 14 Langkah Nonstatistik</button>
+      <button onclick="switchTab('mus')" id="tab-btn-mus" class="nav-tab" aria-selected="false" role="tab">3. Monetary Unit Sampling (MUS)</button>
+      <button onclick="switchTab('variables')" id="tab-btn-variables" class="nav-tab" aria-selected="false" role="tab">4. Variables Sampling Klasik</button>
+      <button onclick="switchTab('simulator')" id="tab-btn-simulator" class="nav-tab" aria-selected="false" role="tab">5. Simulator Kasus PT UJD (P1–P4)</button>
+      <button onclick="switchTab('matrix')" id="tab-btn-matrix" class="nav-tab" aria-selected="false" role="tab">6. Matriks Komparasi Metode</button>
+      <button onclick="switchTab('quiz')" id="tab-btn-quiz" class="nav-tab" aria-selected="false" role="tab">7. Evaluasi Konsep &amp; Kasus</button>
+    </nav>
+  </header>
+
+  <!-- ==================== TAB 1: PIPELINE ARSITEKTUR UTAMA ==================== -->
+  <section id="panel-pipeline" class="space-y-6" role="tabpanel">
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <span class="px-2 py-0.5 bg-[var(--surface-container-high)] text-xs font-mono font-semibold">TAMPILAN SISTEM END-TO-END • PT UJD (KKP D.100)</span>
+          <span class="text-xs text-[var(--on-surface-variant)]">Terhubung dengan KKP A.100, B.100–B.210, dan C.100–C.300</span>
+        </div>
+        <p class="text-xs text-[var(--on-surface-variant)]">
+          Klik setiap modul pada diagram di bawah untuk menelaah parameter audit PT Utama Jaya Distribusi (PT UJD), formula matematis, dan keterkaitannya dengan AJE 1–3 dari Pertemuan 1–3.
+        </p>
+      </div>
+      <div class="flex items-center gap-3 text-xs font-mono flex-wrap">
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#0f62fe]"></span> Fase I: Rencana</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#6929c4]"></span> Fase II: Seleksi &amp; Uji</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#005d5d]"></span> Fase III: Evaluasi</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#da1e28]"></span> Jalur Penolakan</span>
+      </div>
+    </div>
+
+    <!-- Interactive Visual Schematic -->
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)] overflow-x-auto">
+      <div class="min-w-[980px]">
+        <svg viewBox="0 0 1020 460" class="w-full h-auto select-none" style="background-color: #fdfdfd; border: 1px solid var(--outline-variant);">
+          <defs>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#0f62fe"/></marker>
+            <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#6929c4"/></marker>
+            <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#005d5d"/></marker>
+            <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#da1e28"/></marker>
+            <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#198038"/></marker>
+          </defs>
+
+          <rect x="20" y="25" width="280" height="410" fill="#f4f7ff" stroke="#d0e2ff" stroke-width="1.5" rx="2"/>
+          <text x="32" y="46" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#0f62fe" letter-spacing="1">FASE I: PERENCANAAN (PT UJD)</text>
+
+          <rect x="320" y="25" width="280" height="410" fill="#f8f5fe" stroke="#e8daff" stroke-width="1.5" rx="2"/>
+          <text x="332" y="46" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#6929c4" letter-spacing="1">FASE II: SELEKSI &amp; KONFIRMASI</text>
+
+          <rect x="620" y="25" width="380" height="410" fill="#f2f8f8" stroke="#c2e6e6" stroke-width="1.5" rx="2"/>
+          <text x="632" y="46" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#005d5d" letter-spacing="1">FASE III: EVALUASI SALDO PIUTANG</text>
+
+          <path d="M 160 115 L 160 145" stroke="#0f62fe" stroke-width="2" class="wire-animated" marker-end="url(#arrow-blue)"/>
+          <path d="M 160 205 L 160 235" stroke="#0f62fe" stroke-width="2" class="wire-animated" marker-end="url(#arrow-blue)"/>
+          <path d="M 160 295 L 160 325" stroke="#0f62fe" stroke-width="2" class="wire-animated" marker-end="url(#arrow-blue)"/>
+          <path d="M 285 365 L 340 365 L 340 100 L 360 100" stroke="#0f62fe" stroke-width="2" class="wire-animated" marker-end="url(#arrow-purple)" fill="none"/>
+          <path d="M 460 145 L 460 195" stroke="#6929c4" stroke-width="2" class="wire-animated" marker-end="url(#arrow-purple)"/>
+          <path d="M 460 255 L 460 305" stroke="#6929c4" stroke-width="2" class="wire-animated" marker-end="url(#arrow-purple)"/>
+          <path d="M 580 345 L 640 345 L 640 100 L 660 100" stroke="#6929c4" stroke-width="2" class="wire-animated" marker-end="url(#arrow-teal)" fill="none"/>
+          <path d="M 760 145 L 760 195" stroke="#005d5d" stroke-width="2" class="wire-animated" marker-end="url(#arrow-teal)"/>
+          <path d="M 760 255 L 760 295" stroke="#005d5d" stroke-width="2" class="wire-animated" marker-end="url(#arrow-teal)"/>
+          <path d="M 850 335 L 890 335" stroke="#198038" stroke-width="2.5" marker-end="url(#arrow-green)" fill="none"/>
+          <text x="854" y="325" font-family="'IBM Plex Mono', monospace" font-size="9" font-weight="600" fill="#198038">UMB &le; Rp112M</text>
+
+          <path d="M 760 375 L 760 415 L 230 415 L 230 380" stroke="#da1e28" stroke-width="2" class="wire-feedback" marker-end="url(#arrow-red)" fill="none"/>
+          <text x="440" y="410" font-family="'IBM Plex Mono', monospace" font-size="10" font-weight="600" fill="#da1e28" text-anchor="middle">UMB &gt; TM (Rp112M): BUKUKAN AJE 1-3 / PERLUAS SAMPEL</text>
+
+          <!-- Node 1 -->
+          <g class="arch-node" onclick="inspectNode('node-objective')">
+            <rect x="35" y="65" width="250" height="50" fill="#ffffff" stroke="#0f62fe" stroke-width="1.5" rx="2"/>
+            <rect x="35" y="65" width="6" height="50" fill="#0f62fe"/>
+            <text x="50" y="85" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#0f62fe" font-weight="600">LANGKAH 1 &amp; 2</text>
+            <text x="50" y="102" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Tujuan Audit Piutang PT UJD</text>
+          </g>
+
+          <!-- Node 2 -->
+          <g class="arch-node" onclick="inspectNode('node-population')">
+            <rect x="35" y="145" width="250" height="60" fill="#ffffff" stroke="#0f62fe" stroke-width="1.5" rx="2"/>
+            <rect x="35" y="145" width="6" height="60" fill="#0f62fe"/>
+            <text x="50" y="165" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#0f62fe" font-weight="600">LANGKAH 3, 4, 5</text>
+            <text x="50" y="182" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Populasi Rp 3.850.000.000</text>
+            <text x="50" y="196" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">Sub-Ledger CUST-001 s.d. CUST-007</text>
+          </g>
+
+          <!-- Node 3 -->
+          <g class="arch-node" onclick="inspectNode('node-risk')">
+            <rect x="35" y="235" width="250" height="60" fill="#ffffff" stroke="#0f62fe" stroke-width="1.5" rx="2"/>
+            <rect x="35" y="235" width="6" height="60" fill="#0f62fe"/>
+            <text x="50" y="255" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#0f62fe" font-weight="600">LANGKAH 6, 7, 8 [KKP A.100]</text>
+            <text x="50" y="272" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">TM Rp 112M &amp; ARIA 10%</text>
+            <text x="50" y="286" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">CR Tinggi (SER P2 = 2,0%)</text>
+          </g>
+
+          <!-- Node 4 -->
+          <g class="arch-node" onclick="inspectNode('node-samplesize')">
+            <rect x="35" y="325" width="250" height="55" fill="#ffffff" stroke="#0f62fe" stroke-width="2" rx="2"/>
+            <rect x="35" y="325" width="6" height="55" fill="#0f62fe"/>
+            <text x="50" y="345" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#0f62fe" font-weight="600">LANGKAH 9 [ALGORITMA UTAMA]</text>
+            <text x="50" y="362" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Ukuran Sampel MUS (n = 80)</text>
+            <text x="50" y="374" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#0f62fe">Interval I = Rp 48.125.000</text>
+          </g>
+
+          <!-- Node 5 -->
+          <g class="arch-node" onclick="inspectNode('node-selection')">
+            <rect x="345" y="65" width="230" height="80" fill="#ffffff" stroke="#6929c4" stroke-width="1.5" rx="2"/>
+            <rect x="345" y="65" width="6" height="80" fill="#6929c4"/>
+            <text x="360" y="85" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#6929c4" font-weight="600">LANGKAH 10: SELEKSI</text>
+            <text x="360" y="103" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Ekstraksi Sampel PPS / Strata</text>
+            <text x="360" y="120" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">• 100% Uji Saldo &gt; Rp 112M</text>
+            <text x="360" y="135" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">• PPS Systematic (I = Rp 48,125M)</text>
+          </g>
+
+          <!-- Node 6 -->
+          <g class="arch-node" onclick="inspectNode('node-procedures')">
+            <rect x="345" y="195" width="230" height="60" fill="#ffffff" stroke="#6929c4" stroke-width="1.5" rx="2"/>
+            <rect x="345" y="195" width="6" height="60" fill="#6929c4"/>
+            <text x="360" y="215" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#6929c4" font-weight="600">LANGKAH 11: PENGUJIAN SA 505</text>
+            <text x="360" y="233" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Konfirmasi Positif &amp; Alternatif</text>
+            <text x="360" y="247" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">Subsequent Cash &amp; Cek BL 2024</text>
+          </g>
+
+          <!-- Node 7 -->
+          <g class="arch-node" onclick="inspectNode('node-misstatement-eval')">
+            <rect x="345" y="305" width="230" height="70" fill="#ffffff" stroke="#6929c4" stroke-width="1.5" rx="2"/>
+            <rect x="345" y="305" width="6" height="70" fill="#6929c4"/>
+            <text x="360" y="325" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#6929c4" font-weight="600">TEMUAN MONETER [KKP B.210]</text>
+            <text x="360" y="343" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Kompilasi Selisih Konfirmasi</text>
+            <text x="360" y="358" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">Borneo (-987,9M), Celebes (-30M), Jawa (+630M)</text>
+          </g>
+
+          <!-- Node 8 -->
+          <g class="arch-node" onclick="inspectNode('node-generalize')">
+            <rect x="645" y="65" width="230" height="80" fill="#ffffff" stroke="#005d5d" stroke-width="1.5" rx="2"/>
+            <rect x="645" y="65" width="6" height="80" fill="#005d5d"/>
+            <text x="660" y="85" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#005d5d" font-weight="600">LANGKAH 12: GENERALISASI</text>
+            <text x="660" y="103" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Proyeksi Salah Saji &amp; UMB</text>
+            <text x="660" y="120" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">• Net Overstatement: Rp 387,9M</text>
+            <text x="660" y="135" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">• Basic Precision: Rp 111,17M</text>
+          </g>
+
+          <!-- Node 9 -->
+          <g class="arch-node" onclick="inspectNode('node-analyze')">
+            <rect x="645" y="195" width="230" height="60" fill="#ffffff" stroke="#005d5d" stroke-width="1.5" rx="2"/>
+            <rect x="645" y="195" width="6" height="60" fill="#005d5d"/>
+            <text x="660" y="215" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#005d5d" font-weight="600">LANGKAH 13: ANALISIS KUALITATIF</text>
+            <text x="660" y="233" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Evaluasi Fraud &amp; Limit Kredit</text>
+            <text x="660" y="247" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">Sham Sales, Cutoff, Lapping Kas</text>
+          </g>
+
+          <!-- Node 10 -->
+          <g class="arch-node" onclick="inspectNode('node-acceptability')">
+            <polygon points="760,295 850,335 760,375 670,335" fill="#ffffff" stroke="#0f62fe" stroke-width="2"/>
+            <text x="760" y="332" font-family="'IBM Plex Mono', monospace" font-size="10" font-weight="600" fill="#0f62fe" text-anchor="middle">LANGKAH 14</text>
+            <text x="760" y="345" font-family="'IBM Plex Sans', sans-serif" font-size="11" font-weight="600" fill="#161616" text-anchor="middle">UMB &le; Rp 112M?</text>
+          </g>
+
+          <!-- Node 11 -->
+          <g class="arch-node" onclick="inspectNode('node-accepted-state')">
+            <rect x="895" y="305" width="90" height="60" fill="#ebf8f0" stroke="#198038" stroke-width="2" rx="2"/>
+            <text x="940" y="328" font-family="'IBM Plex Mono', monospace" font-size="9" font-weight="600" fill="#198038" text-anchor="middle">POST-AJE 1-3</text>
+            <text x="940" y="346" font-family="'IBM Plex Sans', sans-serif" font-size="11" font-weight="600" fill="#198038" text-anchor="middle">Rp 3,4621 M</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Inspector Drawer Panel -->
+    <div id="inspector-panel" class="carbon-layer p-5 border border-[var(--outline-variant)] space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--outline-variant)] pb-3 flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <span id="insp-step-badge" class="font-mono text-xs px-2 py-0.5 bg-[var(--primary-container)] text-[var(--on-primary-container)] font-semibold">LANGKAH 9 [ALGORITMA UTAMA • PT UJD]</span>
+          <h3 id="insp-title" class="font-headline font-semibold text-lg text-[var(--on-surface)]">Kalkulasi Ukuran Sampel Awal Piutang PT UJD</h3>
+        </div>
+        <span class="font-mono-label text-xs text-[var(--on-surface-variant)]">INSPEKTOR ARSITEKTUR KKP D.100</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="space-y-2">
+          <div class="font-mono-label text-[var(--on-surface-variant)] text-xs">FUNGSI &amp; KONTEKS PT UJD</div>
+          <p id="insp-desc" class="text-sm text-[var(--on-surface)]">
+            Menghitung ukuran sampel konfirmasi saldo Piutang Usaha PT Utama Jaya Distribusi (nilai buku Unaudited Rp3.850.000.000) dengan Tolerable Misstatement Rp112.000.000 (KKP A.100) dan ARIA 10% (Confidence Factor = 2,31) karena Control Risk tinggi.
+          </p>
+        </div>
+        <div class="space-y-2">
+          <div class="font-mono-label text-[var(--on-surface-variant)] text-xs">FORMULASI AUDIT &amp; LOGIKA</div>
+          <div id="insp-formula" class="formula-box text-xs space-y-1">
+            $$n = rac{	ext{Rp } 3.850.000.000 	imes 2,31}{	ext{Rp } 112.000.000} pprox 80 	ext{ unit}$$
+            <div class="text-[11px] text-[var(--on-surface-variant)] mt-1">Interval Sampling $I = 	ext{Rp } 3.850.000.000 / 80 = 	ext{Rp } 48.125.000$. Seluruh pelanggan bersaldo $\ge I$ otomatis terpilih 100%.</div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="font-mono-label text-[var(--on-surface-variant)] text-xs">OUTPUT DOKUMEN &amp; KETERKAITAN P1–P3</div>
+          <ul id="insp-outputs" class="text-xs text-[var(--on-surface)] space-y-1.5 list-disc pl-4">
+            <li>Kertas Kerja Perencanaan Sampel TDB Piutang (KKP D.100).</li>
+            <li>Pengujian 100% atas CUST-001 s.d. CUST-007 (seluruhnya melebihi Interval Rp48,125 juta).</li>
+            <li>Tie-in dengan daftar jurnal penyesuaian AJE 1–3 pada KKP B.210.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: 14 LANGKAH NONSTATISTIK ==================== -->
+  <section id="panel-fourteen" class="hidden space-y-6" role="tabpanel">
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)]">
+      <h2 class="font-headline font-semibold text-base mb-1">Struktur 14 Langkah Sampling Nonstatistik — PT Utama Jaya Distribusi (PT UJD)</h2>
+      <p class="text-xs text-[var(--on-surface-variant)]">
+        Penerapan metodologi 14 langkah Arens Bab 17 pada saldo Piutang Usaha PT UJD per 31 Desember 2024, menyambung langsung dari hasil evaluasi TOC &amp; STOT (Pertemuan 1–3).
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <div class="border-b border-[var(--outline-variant)] pb-2 flex items-center justify-between">
+          <span class="font-mono font-semibold text-xs text-[var(--primary)]">FASE I: PERENCANAAN SAMPEL</span>
+          <span class="text-xs font-mono text-[var(--on-surface-variant)]">Langkah 1 - 9</span>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          <div class="p-2.5 bg-[var(--surface-container-high)] space-y-1 border-l-2 border-[var(--primary)]">
+            <div class="font-semibold">1. Nyatakan Tujuan Pengujian Audit</div>
+            <p class="text-[var(--on-surface-variant)]">Menentukan apakah saldo Piutang Usaha PT UJD (Rp3.850.000.000 Unaudited) disajikan wajar sesuai SAK/PSAK 71 &amp; 72.</p>
+          </div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] space-y-1 border-l-2 border-[var(--primary)]">
+            <div class="font-semibold">2. Putuskan Keberlakuan Audit Sampling</div>
+            <p class="text-[var(--on-surface-variant)]">Memisahkan akun pelanggan material di atas TM (Rp112.000.000) untuk diuji 100% melalui konfirmasi positif.</p>
+          </div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] space-y-1 border-l-2 border-[var(--primary)]">
+            <div class="font-semibold">3. Definisikan Salah Saji (Misstatement)</div>
+            <p class="text-[var(--on-surface-variant)]">Selisih antara saldo pembukuan PT UJD dan konfirmasi pelanggan (memisahkan timing difference vs salah saji riil).</p>
+          </div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] space-y-1 border-l-2 border-[var(--primary)]">
+            <div class="font-semibold">4. Definisikan Populasi &amp; Stratifikasi</div>
+            <p class="text-[var(--on-surface-variant)]">Total buku pembantu piutang Rp3.850.000.000 yang telah tie-in dengan Buku Besar #1120 (KKP C.120).</p>
+          </div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] space-y-1 border-l-2 border-[var(--primary)]">
+            <div class="font-semibold">5. Definisikan Unit Sampling</div>
+            <p class="text-[var(--on-surface-variant)]">Rekening pelanggan individual (CUST-001 s.d. CUST-007) serta faktur penjualan pendukung.</p>
+          </div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] space-y-1 border-l-2 border-[var(--primary)]">
+            <div class="font-semibold">6. Tetapkan Tolerable Misstatement (TM)</div>
+            <p class="text-[var(--on-surface-variant)]">Ditetapkan sebesar <strong>Rp112.000.000</strong> (70% dari Planning Materiality Rp160.000.000 pada KKP A.100).</p>
+          </div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] space-y-1 border-l-2 border-[var(--primary)]">
+            <div class="font-semibold">7. Tetapkan ARIA</div>
+            <p class="text-[var(--on-surface-variant)]">Ditetapkan <strong>10% (Rendah)</strong> karena Control Risk dinilai TINGGI (defisiensi otorisasi kredit &amp; billing tanpa BL).</p>
+          </div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] space-y-1 border-l-2 border-[var(--primary)]">
+            <div class="font-semibold">8. Estimasi Salah Saji Populasi (EPER)</div>
+            <p class="text-[var(--on-surface-variant)]">Mengantisipasi salah saji berdasarkan SER 2,0% pada pengujian transaksi P2.</p>
+          </div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] space-y-1 border-l-2 border-[var(--primary)]">
+            <div class="font-semibold">9. Tentukan Ukuran Sampel Awal (n)</div>
+            <p class="text-[var(--on-surface-variant)]">Dihitung melalui formula AICPA (Populasi Tersampel / TM × Confidence Factor) ditambah stratum 100%.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <div class="border-b border-[var(--outline-variant)] pb-2 flex items-center justify-between">
+          <span class="font-mono font-semibold text-xs text-[var(--data-2)]">FASE II: SELEKSI &amp; PENGUJIAN</span>
+          <span class="text-xs font-mono text-[var(--on-surface-variant)]">Langkah 10 - 11</span>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="p-3 bg-[var(--surface-container-high)] space-y-1.5 border-l-2 border-[var(--data-2)]">
+            <div class="font-semibold">10. Pilih Sampel Dari Populasi</div>
+            <p class="text-[var(--on-surface-variant)]">
+              Seluruh 6 pelanggan aktif PT UJD bersaldo di atas TM Rp112 juta (CUST-001 PT Riau Retail Rp320M, CUST-002 PT Sumatra Mart Rp950M, CUST-003 PT Borneo Grosir Rp1.190M, CUST-004 PT Celebes Logistik Rp910M, CUST-005 PT Jawa Makmur Rp250M, CUST-007 PT Global Logistik Rp230M) ditarik 100%.
+            </p>
+          </div>
+          <div class="p-3 bg-[var(--surface-container-high)] space-y-1.5 border-l-2 border-[var(--data-2)]">
+            <div class="font-semibold">11. Laksanakan Prosedur Audit (SA 505)</div>
+            <p class="text-[var(--on-surface-variant)]">
+              Mengirimkan surat konfirmasi positif piutang per 31 Desember 2024 dan memverifikasi dokumen BL serta pelunasan kas Januari 2025. Teridentifikasi 3 konfirmasi bersanggahan/selisih: PT Borneo Grosir (BL missing), PT Celebes Logistik (overpricing), dan PT Jawa Makmur (unbilled shipment 30 Des 2024).
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <div class="border-b border-[var(--outline-variant)] pb-2 flex items-center justify-between">
+          <span class="font-mono font-semibold text-xs text-[var(--tertiary)]">FASE III: EVALUASI HASIL</span>
+          <span class="text-xs font-mono text-[var(--on-surface-variant)]">Langkah 12 - 14</span>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="p-3 bg-[var(--surface-container-high)] space-y-1.5 border-l-2 border-[var(--tertiary)]">
+            <div class="font-semibold">12. Generalisasi Sampel ke Populasi</div>
+            <p class="text-[var(--on-surface-variant)]">
+              Total overstatement faktual pada Piutang Usaha PT UJD tercatat sebesar <strong>Rp387.900.000 netto</strong> (Overstatement Rp1.017.900.000 dari AJE 1 &amp; AJE 2 dikurangi Understatement Rp630.000.000 dari AJE 3).
+            </p>
+          </div>
+          <div class="p-3 bg-[var(--surface-container-high)] space-y-1.5 border-l-2 border-[var(--tertiary)]">
+            <div class="font-semibold">13. Analisis Karakteristik Salah Saji</div>
+            <p class="text-[var(--on-surface-variant)]">
+              Ditemukan pencatatan faktur tanpa pengiriman barang (INV/2024/12-103) akibat tekanan target akhir tahun, serta bypass limit kredit pada PT Sumatra Mart (saldo Rp950M vs limit Rp400M) yang memerlukan evaluasi penyisihan piutang tak tertagih.
+            </p>
+          </div>
+          <div class="p-3 bg-[var(--surface-container-high)] space-y-1.5 border-l-2 border-[var(--tertiary)]">
+            <div class="font-semibold">14. Putuskan Keberterimaan Populasi</div>
+            <p class="text-[var(--on-surface-variant)]">
+              Sebelum koreksi, salah saji bersih Rp387.900.000 jauh melampaui TM (Rp112.000.000) dan PM (Rp160.000.000) → <strong>Saldo Unaudited Ditolak</strong>. Setelah klien membukukan AJE 1–3, saldo Piutang Usaha terkoreksi menjadi <strong>Rp3.462.100.000</strong> dan dinyatakan wajar.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: MONETARY UNIT SAMPLING (MUS) ==================== -->
+  <section id="panel-mus" class="hidden space-y-6" role="tabpanel">
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)]">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
+        <h2 class="font-headline font-semibold text-base">Arsitektur Monetary Unit Sampling (MUS) — Piutang Usaha PT UJD</h2>
+        <span class="px-2 py-0.5 bg-[var(--primary-container)] text-xs font-mono font-semibold">UNIT SAMPLING = Rp 1 MONETER</span>
+      </div>
+      <p class="text-xs text-[var(--on-surface-variant)] max-w-4xl">
+        Evaluasi kuantitatif MUS atas Piutang Usaha PT Utama Jaya Distribusi (Nilai Buku Unaudited = Rp3.850.000.000, TM = Rp112.000.000, ARIA = 10%, Confidence Factor = 2,31, Ukuran Sampel n = 80, Interval Sampling I = Rp48.125.000).
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 space-y-4">
+        <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-2">
+          <span class="font-mono text-xs font-semibold text-[var(--primary)]">1. INTERVAL SAMPLING (I) &amp; STRATIFIKASI OTOMATIS</span>
+          <div class="formula-box text-xs">
+            $$n = rac{	ext{Rp } 3.850.000.000 	imes 2,31}{	ext{Rp } 112.000.000} = 80 \implies I = rac{	ext{Rp } 3.850.000.000}{80} = 	ext{Rp } 48.125.000$$
+          </div>
+          <p class="text-xs text-[var(--on-surface-variant)]">
+            Karena seluruh akun pelanggan PT UJD bersaldo di atas Interval Rp48.125.000, setiap temuan salah saji pada pelanggan tersebut dihitung sebesar salah saji faktualnya (100% lapisan atas).
+          </p>
+        </div>
+
+        <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-2">
+          <span class="font-mono text-xs font-semibold text-[var(--primary)]">2. BASIC PRECISION &amp; UPPER MISSTATEMENT BOUND (UMB)</span>
+          <div class="formula-box text-xs space-y-1">
+            $$	ext{Basic Precision (BP)} = 2,31 	imes 	ext{Rp } 48.125.000 = 	ext{Rp } 111.168.750$$
+            $$	ext{UMB Overstatement (Pre-AJE)} = 	ext{Rp } 1.017.900.000 + 	ext{Rp } 111.168.750 = 	ext{Rp } 1.129.068.750$$
+          </div>
+          <p class="text-xs text-[var(--on-surface-variant)]">
+            Batas atas overstatement sebelum penyesuaian (Rp1.129.068.750) jauh melampaui TM (Rp112.000.000), mewajibkan pembukuan AJE 1–3.
+          </p>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 carbon-layer p-5 border border-[var(--outline-variant)] space-y-4">
+        <div class="border-b border-[var(--outline-variant)] pb-2 flex items-center justify-between">
+          <h3 class="font-headline font-semibold text-sm">Evaluasi Temuan MUS Piutang PT UJD (KKP D.110)</h3>
+          <span class="text-xs font-mono text-[var(--primary)]">ARIA 10% (CF = 2,31)</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full carbon-table text-xs">
+            <thead>
+              <tr>
+                <th>Pelanggan</th>
+                <th>Saldo Buku</th>
+                <th>Saldo Audit</th>
+                <th>Selisih Faktual</th>
+                <th>Ref AJE</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>PT Borneo Grosir</td>
+                <td class="font-mono">Rp 1.190.000.000</td>
+                <td class="font-mono">Rp 202.100.000</td>
+                <td class="font-mono text-[var(--error)]">+Rp 987.900.000</td>
+                <td class="font-mono">AJE 1</td>
+              </tr>
+              <tr>
+                <td>PT Celebes Logistik</td>
+                <td class="font-mono">Rp 910.000.000</td>
+                <td class="font-mono">Rp 880.000.000</td>
+                <td class="font-mono text-[var(--error)]">+Rp 30.000.000</td>
+                <td class="font-mono">AJE 2</td>
+              </tr>
+              <tr>
+                <td>PT Jawa Makmur</td>
+                <td class="font-mono">Rp 250.000.000</td>
+                <td class="font-mono">Rp 880.000.000</td>
+                <td class="font-mono text-[var(--positive)]">-Rp 630.000.000</td>
+                <td class="font-mono">AJE 3</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="p-3 bg-[var(--surface-container-high)] text-xs space-y-1.5 font-mono">
+          <div class="flex justify-between"><span>Gross Overstatement (AJE 1 + AJE 2):</span><span class="font-semibold">Rp 1.017.900.000</span></div>
+          <div class="flex justify-between"><span>Gross Understatement (AJE 3):</span><span class="font-semibold">(Rp 630.000.000)</span></div>
+          <div class="flex justify-between"><span>Net Overstatement Piutang Usaha:</span><span class="font-semibold text-[var(--error)]">Rp 387.900.000</span></div>
+          <div class="flex justify-between border-t border-[var(--outline)] pt-1 text-[var(--positive)] font-bold">
+            <span>Saldo Piutang Audited (Post-AJE 1–3):</span><span>Rp 3.462.100.000</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: VARIABLES SAMPLING KLASIK ==================== -->
+  <section id="panel-variables" class="hidden space-y-6" role="tabpanel">
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)]">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
+        <h2 class="font-headline font-semibold text-base">Arsitektur Classical Variables Sampling &amp; Model Distribusi Normal</h2>
+        <span class="px-2 py-0.5 bg-[var(--data-2)] text-white text-xs font-mono font-semibold">CENTRAL LIMIT THEOREM</span>
+      </div>
+      <p class="text-xs text-[var(--on-surface-variant)] max-w-4xl">
+        Variables sampling berlandaskan pada distribusi sampling normal dengan deviasi standar rata-rata sampel $SE = rac{SD}{\sqrt{n}}$.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <span class="font-mono text-xs font-semibold text-[var(--primary)]">METODE 1: DIFFERENCE ESTIMATION</span>
+        <div class="formula-box text-xs space-y-1">
+          $$ar{e} = rac{\sum e_j}{n}, \quad \hat{E} = N 	imes ar{e}$$
+          $$	ext{CPI} = N 	imes Z_{	ext{ARIA}} 	imes rac{SD}{\sqrt{n}}$$
+        </div>
+        <p class="text-xs text-[var(--on-surface-variant)]">Efisien jika terdapat banyak salah saji pada populasi dan besarnya selisih independen terhadap nilai buku akun.</p>
+      </div>
+
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <span class="font-mono text-xs font-semibold text-[var(--data-2)]">METODE 2: RATIO ESTIMATION</span>
+        <div class="formula-box text-xs space-y-1">
+          $$R = rac{\sum e_j}{\sum y_j}, \quad \hat{E} = Y 	imes R$$
+        </div>
+        <p class="text-xs text-[var(--on-surface-variant)]">Tepat digunakan bila salah saji proporsional dengan nilai tercatat akun (seperti kesalahan tarif/harga satuan).</p>
+      </div>
+
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <span class="font-mono text-xs font-semibold text-[var(--tertiary)]">METODE 3: MEAN-PER-UNIT (MPU)</span>
+        <div class="formula-box text-xs space-y-1">
+          $$ar{x} = rac{\sum x_j}{n}, \quad \hat{X} = N 	imes ar{x}$$
+        </div>
+        <p class="text-xs text-[var(--on-surface-variant)]">Digunakan saat nilai buku per item tidak tersedia atau tidak andal; wajib dikombinasikan dengan stratifikasi.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: SIMULATOR KASUS PT UJD ==================== -->
+  <section id="panel-simulator" class="hidden space-y-6" role="tabpanel">
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)]">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-1">
+        <h2 class="font-headline font-semibold text-base">Simulator &amp; Laboratorium Komputasi Audit Sampling — PT Utama Jaya Distribusi</h2>
+        <span class="px-2 py-0.5 bg-[var(--surface-container-high)] text-xs font-mono font-semibold">DATA TERINTEGRASI P1–P4</span>
+      </div>
+      <p class="text-xs text-[var(--on-surface-variant)]">
+        Simulasikan perhitungan ukuran sampel MUS dan evaluasi keberterimaan Piutang Usaha PT UJD (Rp3.850.000.000) secara interaktif.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 carbon-layer p-5 border border-[var(--outline-variant)] space-y-4">
+        <div class="border-b border-[var(--outline-variant)] pb-2">
+          <div class="font-mono-label text-xs text-[var(--primary)]">PARAMETER MUS: PT UTAMA JAYA DISTRIBUSI</div>
+          <h3 class="font-headline font-semibold text-sm">Piutang Usaha Per 31 Desember 2024</h3>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <label for="ujd-pop" class="font-mono block text-[var(--on-surface-variant)] mb-1">Nilai Buku Piutang Usaha (Rp):</label>
+            <input type="number" id="ujd-pop" value="3850000000" class="w-full bg-[var(--surface-container-high)] p-2 border-b border-[var(--outline)] font-mono text-xs" oninput="calcUjdMus()">
+          </div>
+          <div>
+            <label for="ujd-tm" class="font-mono block text-[var(--on-surface-variant)] mb-1">Tolerable Misstatement / TE (Rp):</label>
+            <input type="number" id="ujd-tm" value="112000000" class="w-full bg-[var(--surface-container-high)] p-2 border-b border-[var(--outline)] font-mono text-xs" oninput="calcUjdMus()">
+          </div>
+          <div>
+            <label for="ujd-aria" class="font-mono block text-[var(--on-surface-variant)] mb-1">ARIA (Confidence Factor):</label>
+            <select id="ujd-aria" class="w-full bg-[var(--surface-container-high)] p-2 border-b border-[var(--outline)] font-mono text-xs" onchange="calcUjdMus()">
+              <option value="3.00">5% ARIA (Confidence Factor = 3,00)</option>
+              <option value="2.31" selected>10% ARIA (Confidence Factor = 2,31 — Standar PT UJD)</option>
+              <option value="1.90">15% ARIA (Confidence Factor = 1,90)</option>
+            </select>
+          </div>
+          <div>
+            <label for="ujd-aje-applied" class="font-mono block text-[var(--on-surface-variant)] mb-1">Status Pembukuan AJE 1–3 oleh Klien:</label>
+            <select id="ujd-aje-applied" class="w-full bg-[var(--surface-container-high)] p-2 border-b border-[var(--outline)] font-mono text-xs" onchange="calcUjdMus()">
+              <option value="pre">Sebelum AJE 1–3 (Salah Saji Netto Rp 387.900.000)</option>
+              <option value="post" selected>Setelah AJE 1–3 Dibukukan (Salah Saji Tersisa Rp 0)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 carbon-layer p-5 border border-[var(--outline-variant)] space-y-4">
+        <div class="border-b border-[var(--outline-variant)] pb-2 flex items-center justify-between">
+          <h3 class="font-headline font-semibold text-sm">Hasil Evaluasi MUS Piutang PT UJD</h3>
+          <span id="ujd-status-badge" class="px-2.5 py-1 text-xs font-mono font-bold bg-[#ebf8f0] text-[var(--positive)]">POPULASI DITERIMA (WAJAR)</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="carbon-layer-nested p-3">
+            <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">Ukuran Sampel (n)</div>
+            <div id="ujd-out-n" class="metric-value text-[var(--primary)]">80</div>
+            <div class="text-[10px] text-[var(--on-surface-variant)] font-mono">Unit moneter</div>
+          </div>
+          <div class="carbon-layer-nested p-3">
+            <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">Sampling Interval (I)</div>
+            <div id="ujd-out-interval" class="metric-value">Rp 48.125.000</div>
+            <div class="text-[10px] text-[var(--on-surface-variant)] font-mono">Populasi / n</div>
+          </div>
+          <div class="carbon-layer-nested p-3">
+            <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">Basic Precision (BP)</div>
+            <div id="ujd-out-bp" class="metric-value">Rp 111.168.750</div>
+            <div class="text-[10px] text-[var(--on-surface-variant)] font-mono">CF &times; Interval</div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-[var(--surface-container-high)] text-xs space-y-1.5 font-mono">
+          <div class="flex justify-between"><span>Upper Misstatement Bound (UMB):</span><span id="ujd-out-umb" class="font-bold">Rp 111.168.750</span></div>
+          <div class="flex justify-between"><span>Tolerable Misstatement (TM):</span><span id="ujd-out-tm" class="font-bold text-[var(--primary)]">Rp 112.000.000</span></div>
+        </div>
+
+        <div id="ujd-decision-box" class="p-3 bg-[var(--surface-container-high)] text-xs text-[var(--on-surface-variant)]">
+          Setelah manajemen membukukan AJE 1–3 (netto -Rp387.900.000), Upper Misstatement Bound (Rp111.168.750) berada di bawah Tolerable Misstatement (Rp112.000.000), sehingga saldo Piutang Usaha Audited sebesar <strong>Rp3.462.100.000</strong> dinyatakan wajar.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 6: MATRIKS KOMPARASI METODE ==================== -->
+  <section id="panel-matrix" class="hidden space-y-6" role="tabpanel">
+    <div class="carbon-layer border border-[var(--outline-variant)] overflow-x-auto">
+      <table class="w-full carbon-table text-xs">
+        <thead>
+          <tr>
+            <th>Dimensi Metodologis</th>
+            <th>Sampling Nonstatistik</th>
+            <th>Monetary Unit Sampling (MUS)</th>
+            <th>Difference Estimation</th>
+            <th>Ratio Estimation</th>
+            <th>Mean-per-Unit (MPU)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="font-semibold">Definisi Unit Sampling</td>
+            <td>Rekening pelanggan / faktur</td>
+            <td class="font-semibold text-[var(--primary)]">Setiap Rp 1 saldo piutang</td>
+            <td>Rekening pelanggan / faktur</td>
+            <td>Rekening pelanggan / faktur</td>
+            <td>Item persediaan / akun</td>
+          </tr>
+          <tr>
+            <td class="font-semibold">Asumsi Distribusi</td>
+            <td>Tidak terikat kurva normal</td>
+            <td>Distribusi Poisson / Binomial</td>
+            <td>Distribusi Normal (CLT)</td>
+            <td>Distribusi Normal (Proporsional)</td>
+            <td>Distribusi Normal Nilai Audit</td>
+          </tr>
+          <tr>
+            <td class="font-semibold">Aplikasi pada PT UJD</td>
+            <td>Uji 100% akun &gt; TM Rp112M</td>
+            <td class="font-semibold text-[var(--primary)]">Optimal untuk Piutang Rp3,85M</td>
+            <td>Cocok bila banyak selisih konstan</td>
+            <td>Cocok untuk salah saji tarif</td>
+            <td>Butuh stratifikasi ketat</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 7: EVALUASI KONSEP & KASUS ==================== -->
+  <section id="panel-quiz" class="hidden space-y-6" role="tabpanel">
+    <div class="space-y-4">
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-xs font-semibold text-[var(--primary)]">PERTANYAAN 1: PENETAPAN ARIA PADA PT UJD</span>
+          <span id="q-badge-1" class="text-xs font-mono px-2 py-0.5 bg-[var(--surface-container-high)]">Belum Dijawab</span>
+        </div>
+        <p class="text-xs font-medium">Mengapa pada pengujian rincian saldo Piutang Usaha PT Utama Jaya Distribusi (PT UJD) auditor menetapkan ARIA pada tingkat rendah (10%)?</p>
+        <div class="space-y-1.5 text-xs">
+          <label class="flex items-center gap-2 p-2 bg-[var(--surface-container-high)] cursor-pointer"><input type="radio" name="q1" onclick="checkAnswer(1, 'A', 'B')"><span>A. Karena pengendalian internal siklus penjualan PT UJD berjalan sangat efektif tanpa deviasi.</span></label>
+          <label class="flex items-center gap-2 p-2 bg-[var(--surface-container-high)] cursor-pointer"><input type="radio" name="q1" onclick="checkAnswer(1, 'B', 'B')"><span>B. Karena hasil TOC &amp; STOT (Pertemuan 1–3) menunjukkan Control Risk TINGGI dan SER 2,0%, sehingga auditor perlu menekan risiko salah menerima saldo salah saji material.</span></label>
+        </div>
+        <div id="q-feedback-1" class="hidden text-xs p-2.5 font-mono"></div>
+      </div>
+
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-xs font-semibold text-[var(--primary)]">PERTANYAAN 2: EVALUASI HASIL KONFIRMASI &amp; UMB</span>
+          <span id="q-badge-2" class="text-xs font-mono px-2 py-0.5 bg-[var(--surface-container-high)]">Belum Dijawab</span>
+        </div>
+        <p class="text-xs font-medium">Sebelum pembukuan AJE 1–3, salah saji bersih Piutang Usaha PT UJD tercatat sebesar Rp387.900.000, sedangkan Tolerable Misstatement (TM) adalah Rp112.000.000. Apa keputusan audit yang tepat?</p>
+        <div class="space-y-1.5 text-xs">
+          <label class="flex items-center gap-2 p-2 bg-[var(--surface-container-high)] cursor-pointer"><input type="radio" name="q2" onclick="checkAnswer(2, 'A', 'A')"><span>A. Menolak saldo unaudited Rp3.850.000.000 dan mewajibkan klien membukukan AJE 1–3 sehingga saldo menjadi Rp3.462.100.000.</span></label>
+          <label class="flex items-center gap-2 p-2 bg-[var(--surface-container-high)] cursor-pointer"><input type="radio" name="q2" onclick="checkAnswer(2, 'B', 'A')"><span>B. Menerima saldo unaudited karena jumlah pelanggan yang salah saji hanya tiga entitas.</span></label>
+        </div>
+        <div id="q-feedback-2" class="hidden text-xs p-2.5 font-mono"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="border-t border-[var(--outline-variant)] pt-4 text-xs text-[var(--on-surface-variant)] flex flex-col md:flex-row justify-between gap-2">
+    <div><strong>PT Utama Jaya Distribusi (PT UJD)</strong> — Kertas Kerja Pemeriksaan (KKP) Indeks D.100 | KAP Widjaja &amp; Rekan</div>
+    <div class="font-mono text-[11px]">Arens Ed. 18 Bab 17 • SA 530 &amp; SA 505 IAPI</div>
+  </footer>
+
+  <script>
+    const NODE_DATA = {
+      'node-objective': {
+        badge: 'LANGKAH 1 & 2 [PERENCANAAN • PT UJD]',
+        title: 'Tujuan Audit Saldo Piutang PT Utama Jaya Distribusi',
+        desc: 'Memverifikasi kewajaran saldo Piutang Usaha PT UJD per 31 Desember 2024 (Rp3.850.000.000 Unaudited) atas asersi Existence, Completeness, Accuracy, Cutoff, dan Valuation/Realizable Value.',
+        formula: '$$\text{Saldo Unaudited} = \text{Rp } 3.850.000.000 \xrightarrow{\text{AJE 1-3}} \text{Saldo Audited} = \text{Rp } 3.462.100.000$$',
+        outputs: ['Audit Program TDB Piutang Usaha (KKP D.100).', 'Identifikasi pelanggan material untuk pengujian konfirmasi 100%.']
+      },
+      'node-population': {
+        badge: 'LANGKAH 3, 4, 5 [DEFINISI POPULASI]',
+        title: 'Populasi Sub-Ledger Piutang PT UJD (CUST-001 s.d. CUST-007)',
+        desc: 'Populasi berasal dari Buku Pembantu Piutang Usaha pada KKP C.120 yang telah direkonsiliasi (selisih Rp0) dengan Buku Besar #1120.',
+        formula: '$$\text{Total Buku Pembantu} = \text{Total Buku Besar (\#1120)} = \text{Rp } 3.850.000.000$$',
+        outputs: ['Rekonsiliasi Sub-Ledger vs GL (KKP C.120).', 'Definisi salah saji moneter (membedakan timing difference vs error/fraud).']
+      },
+      'node-risk': {
+        badge: 'LANGKAH 6, 7, 8 [KKP A.100 & B.100]',
+        title: 'Tolerable Misstatement Rp 112.000.000 & ARIA 10%',
+        desc: 'Mengacu pada KKP A.100 (PM Rp160.000.000, TE Rp112.000.000) dan KKP B.100 (Assessed Control Risk TINGGI), ARIA ditetapkan sebesar 10% (Confidence Factor = 2,31).',
+        formula: '$$\text{TM} = \text{TE} = \text{Rp } 112.000.000, \quad \text{ARIA} = 10\% \ (\text{CF} = 2,31)$$',
+        outputs: ['Matriks penilaian risiko substantif lanjutan dari Pertemuan 1 & 2.']
+      },
+      'node-samplesize': {
+        badge: 'LANGKAH 9 [ALGORITMA UTAMA]',
+        title: 'Kalkulasi Ukuran Sampel MUS (n = 80)',
+        desc: 'Menghitung ukuran sampel MUS dan interval sampling untuk pengujian rincian saldo piutang PT UJD.',
+        formula: '$$n = \frac{\text{Rp } 3.850.000.000 \times 2,31}{\text{Rp } 112.000.000} \approx 80, \quad I = \text{Rp } 48.125.000$$',
+        outputs: ['Kertas Kerja Perencanaan Sampel MUS (KKP D.100).']
+      },
+      'node-selection': {
+        badge: 'LANGKAH 10 [SELEKSI SAMPEL]',
+        title: 'Ekstraksi Sampel PPS & Uji 100% Akun > Interval',
+        desc: 'Seluruh rekening pelanggan aktif PT UJD memiliki saldo di atas Interval Rp48.125.000 sehingga otomatis terpilih 100% dalam pengujian konfirmasi.',
+        formula: '$$\text{Saldo Pelanggan Aktif} \ge \text{Rp } 230.000.000 > I \ (\text{Rp } 48.125.000)$$',
+        outputs: ['Daftar pengiriman surat konfirmasi positif piutang (CB-01 s.d. CB-07).']
+      },
+      'node-procedures': {
+        badge: 'LANGKAH 11 [PENGUJIAN SA 505]',
+        title: 'Konfirmasi Positif & Prosedur Alternatif',
+        desc: 'Mengirimkan surat konfirmasi positif dan melakukan prosedur alternatif (pemeriksaan pelunasan kas Januari 2025 serta verifikasi BL/2024).',
+        formula: '$$\text{Verifikasi Saldo} = \text{Jawaban Konfirmasi} + \text{Vouching BL \& Pelunasan Kas}$$',
+        outputs: ['Rekapitulasi jawaban konfirmasi piutang dan bukti pengiriman barang.']
+      },
+      'node-misstatement-eval': {
+        badge: 'TEMUAN MONETER [KKP B.210]',
+        title: 'Kompilasi Selisih Konfirmasi & AJE 1–3',
+        desc: 'Ditemukan tiga selisih material: PT Borneo Grosir (+Rp987,9M overstatement tanpa BL), PT Celebes Logistik (+Rp30M overpricing), dan PT Jawa Makmur (-Rp630M unbilled shipment FOB Shipping Point).',
+        formula: '$$\text{Net Overstatement} = \text{Rp } 987,9\text{M} + \text{Rp } 30\text{M} - \text{Rp } 630\text{M} = \text{Rp } 387.900.000$$',
+        outputs: ['Schedule Proposed AJE (KKP B.210).']
+      },
+      'node-generalize': {
+        badge: 'LANGKAH 12 [GENERALISASI MUS]',
+        title: 'Proyeksi Salah Saji & Basic Precision',
+        desc: 'Menghitung Basic Precision (Rp111.168.750) dan Upper Misstatement Bound sebelum maupun sesudah koreksi AJE 1–3.',
+        formula: '$$\text{Basic Precision} = 2,31 \times \text{Rp } 48.125.000 = \text{Rp } 111.168.750$$',
+        outputs: ['Kertas Kerja Evaluasi Hasil Sampling MUS (KKP D.110).']
+      },
+      'node-analyze': {
+        badge: 'LANGKAH 13 [SKEPTISISME PROFESIONAL]',
+        title: 'Analisis Kualitatif Fraud, Cutoff & Kolektibilitas',
+        desc: 'Mengevaluasi indikasi penjualan fiktif akhir tahun, bypass limit kredit pada PT Sumatra Mart (saldo Rp950M vs limit Rp400M), serta penahanan setoran kas 8 hari.',
+        formula: '$$\text{Evaluasi Kualitatif:} \quad \text{Sham Sales (AJE 1)} + \text{Defisiensi Pengendalian}$$',
+        outputs: ['Memorandum Temuan Audit (MEMO-01).']
+      },
+      'node-acceptability': {
+        badge: 'LANGKAH 14 [KEPUTUSAN AUDIT]',
+        title: 'Evaluasi Keberterimaan Saldo Piutang PT UJD',
+        desc: 'Membandingkan UMB terhadap TM (Rp112.000.000). Saldo unaudited ditolak karena UMB Rp1.129.068.750 > TM. Setelah AJE 1–3 dibukukan, UMB turun menjadi Rp111.168.750 <= TM sehingga diterima.',
+        formula: '$$\text{Post-AJE UMB (Rp } 111.168.750) \le \text{TM (Rp } 112.000.000) \implies \text{DITERIMA}$$',
+        outputs: ['Kesimpulan akhir kewajaran saldo Piutang Usaha PT UJD.']
+      },
+      'node-accepted-state': {
+        badge: 'STATUS: LOLOS POST-AJE 1–3',
+        title: 'Piutang Usaha Audited: Rp 3.462.100.000',
+        desc: 'Dengan pembukuan AJE 1–3 secara penuh oleh manajemen PT Utama Jaya Distribusi, saldo Piutang Usaha disajikan secara wajar dalam semua hal yang material.',
+        formula: '$$\text{Piutang Usaha Audited} = \text{Rp } 3.850.000.000 - \text{Rp } 387.900.000 = \text{Rp } 3.462.100.000$$',
+        outputs: ['Dasar penerbitan Opini Wajar Tanpa Modifikasi (Unmodified Opinion).']
+      }
+    };
+
+    function switchTab(tabId) {
+      const tabs = ['pipeline', 'fourteen', 'mus', 'variables', 'simulator', 'matrix', 'quiz'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const panel = document.getElementById(`panel-${t}`);
+        if (btn) btn.classList.toggle('is-active', t === tabId);
+        if (panel) panel.classList.toggle('hidden', t !== tabId);
+      });
+      renderMathElements();
+    }
+
+    function inspectNode(nodeKey) {
+      const data = NODE_DATA[nodeKey];
+      if (!data) return;
+      document.getElementById('insp-step-badge').textContent = data.badge;
+      document.getElementById('insp-title').textContent = data.title;
+      document.getElementById('insp-desc').textContent = data.desc;
+      document.getElementById('insp-formula').innerHTML = data.formula;
+      document.getElementById('insp-outputs').innerHTML = data.outputs.map(o => `<li>${o}</li>`).join('');
+      renderMathElements();
+    }
+
+    function calcUjdMus() {
+      const pop = parseFloat(document.getElementById('ujd-pop').value) || 3850000000;
+      const tm = parseFloat(document.getElementById('ujd-tm').value) || 112000000;
+      const cf = parseFloat(document.getElementById('ujd-aria').value) || 2.31;
+      const ajeState = document.getElementById('ujd-aje-applied').value;
+
+      const n = Math.ceil((pop * cf) / tm);
+      const interval = Math.round(pop / n);
+      const bp = Math.round(cf * interval);
+      const misstatement = (ajeState === 'pre') ? 1017900000 : 0;
+      const umb = bp + misstatement;
+
+      document.getElementById('ujd-out-n').textContent = n.toLocaleString('id-ID');
+      document.getElementById('ujd-out-interval').textContent = 'Rp ' + interval.toLocaleString('id-ID');
+      document.getElementById('ujd-out-bp').textContent = 'Rp ' + bp.toLocaleString('id-ID');
+      document.getElementById('ujd-out-umb').textContent = 'Rp ' + umb.toLocaleString('id-ID');
+      document.getElementById('ujd-out-tm').textContent = 'Rp ' + tm.toLocaleString('id-ID');
+
+      const badge = document.getElementById('ujd-status-badge');
+      const box = document.getElementById('ujd-decision-box');
+      if (umb <= tm) {
+        badge.className = 'px-2.5 py-1 text-xs font-mono font-bold bg-[#ebf8f0] text-[var(--positive)]';
+        badge.textContent = 'POPULASI DITERIMA (WAJAR)';
+        box.innerHTML = `Upper Misstatement Bound (<strong>Rp ${umb.toLocaleString('id-ID')}</strong>) &le; Tolerable Misstatement (<strong>Rp ${tm.toLocaleString('id-ID')}</strong>). Saldo Piutang Usaha Audited PT UJD sebesar <strong>Rp 3.462.100.000</strong> disajikan secara wajar.`;
+      } else {
+        badge.className = 'px-2.5 py-1 text-xs font-mono font-bold bg-[#ffebeb] text-[var(--error)]';
+        badge.textContent = 'POPULASI DITOLAK (MELEBIHI TM)';
+        box.innerHTML = `Upper Misstatement Bound (<strong>Rp ${umb.toLocaleString('id-ID')}</strong>) melampaui Tolerable Misstatement (<strong>Rp ${tm.toLocaleString('id-ID')}</strong>). Auditor wajib meminta manajemen PT UJD membukukan AJE 1–3.`;
+      }
+    }
+
+    function checkAnswer(qNum, selected, correct) {
+      const badge = document.getElementById(`q-badge-${qNum}`);
+      const fb = document.getElementById(`q-feedback-${qNum}`);
+      fb.classList.remove('hidden');
+      if (selected === correct) {
+        badge.className = 'text-xs font-mono px-2 py-0.5 bg-[#ebf8f0] text-[var(--positive)] font-bold';
+        badge.textContent = 'BENAR';
+        fb.className = 'text-xs p-2.5 font-mono bg-[#ebf8f0] text-[var(--positive)] border-l-2 border-[var(--positive)]';
+        fb.textContent = qNum === 1
+          ? 'Tepat! Karena Control Risk dinilai TINGGI pada KKP B.100 dan SER = 2,0%, auditor menetapkan ARIA rendah (10%) untuk memperluas pengujian rinci saldo.'
+          : 'Tepat! Selisih bersih Rp387.900.000 melampaui TM Rp112.000.000, sehingga AJE 1–3 wajib dibukukan agar saldo Piutang Usaha menjadi Rp3.462.100.000.';
+      } else {
+        badge.className = 'text-xs font-mono px-2 py-0.5 bg-[#ffebeb] text-[var(--error)] font-bold';
+        badge.textContent = 'KURANG TEPAT';
+        fb.className = 'text-xs p-2.5 font-mono bg-[#ffebeb] text-[var(--error)] border-l-2 border-[var(--error)]';
+        fb.textContent = 'Kurang tepat. Tinjau kembali hubungan antara Control Risk pada KKP B.100 dengan Tolerable Misstatement Rp112.000.000.';
+      }
+    }
+
+    function renderMathElements() {
+      if (typeof renderMathInElement === 'function') {
+        try {
+          renderMathInElement(document.body, {
+            delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+            throwOnError: false
+          });
+        } catch (e) {}
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      calcUjdMus();
+      renderMathElements();
+      if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
